@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>인쇄 주문서</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --success: #16a34a;
+      --error: #dc2626;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      padding: 32px 0 24px;
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -0.5px;
+    }
+
+    .logo span { color: var(--text); }
+
+    header p {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    label .req {
+      color: var(--error);
+      margin-left: 2px;
+    }
+
+    label .opt {
+      color: var(--muted);
+      font-weight: 400;
+      font-size: 11px;
+      margin-left: 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s;
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 36px;
+      cursor: pointer;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+
+    input.error, select.error, textarea.error {
+      border-color: var(--error);
+    }
+
+    textarea { resize: vertical; min-height: 90px; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .product-options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .product-btn {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 8px;
+      background: #fff;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .product-btn:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .product-btn.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    .product-btn .icon { font-size: 22px; display: block; margin-bottom: 4px; }
+    .product-btn .name { font-size: 13px; font-weight: 600; }
+
+    .dynamic-fields {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .dynamic-fields.visible { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 7px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--text);
+    }
+
+    .chip:hover { border-color: var(--primary); color: var(--primary); }
+
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 16px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 17px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      margin-top: 8px;
+      letter-spacing: -0.3px;
+    }
+
+    .submit-btn:hover { background: var(--primary-dark); }
+    .submit-btn:active { transform: scale(0.99); }
+    .submit-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--text);
+      color: #fff;
+      padding: 14px 24px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 100;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      white-space: nowrap;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+    }
+
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--error); }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    .success-screen {
+      display: none;
+      text-align: center;
+      padding: 48px 24px;
+    }
+
+    .success-screen.visible { display: block; }
+
+    .success-icon {
+      width: 72px;
+      height: 72px;
+      background: #dcfce7;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      margin: 0 auto 20px;
+    }
+
+    .success-screen h2 {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    .success-screen p {
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .new-order-btn {
+      margin-top: 24px;
+      padding: 12px 28px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      color: var(--text);
+      transition: background 0.15s;
+    }
+
+    .new-order-btn:hover { background: var(--border); }
+
+    .notice {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #92400e;
+      line-height: 1.5;
+    }
+
+    footer {
+      text-align: center;
+      padding: 24px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @media (max-width: 400px) {
+      .product-options { grid-template-columns: repeat(2, 1fr); }
+      .row { grid-template-columns: 1fr; gap: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">print<span>order</span></div>
+    <p>주문 내용을 입력하시면 빠르게 견적을 안내드립니다 😊</p>
+  </header>
+
+  <!-- 주문서 폼 -->
+  <div id="orderForm">
+
+    <!-- 고객 정보 -->
+    <div class="card">
+      <div class="section-title">고객 정보</div>
+
+      <div class="row">
+        <div class="field">
+          <label>성함 <span class="req">*</span></label>
+          <input type="text" id="name" placeholder="홍길동" />
+        </div>
+        <div class="field">
+          <label>연락처 <span class="req">*</span></label>
+          <input type="tel" id="phone" placeholder="010-0000-0000" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>이메일 <span class="opt">(선택)</span></label>
+        <input type="email" id="email" placeholder="example@email.com" />
+      </div>
+    </div>
+
+    <!-- 제품 선택 -->
+    <div class="card">
+      <div class="section-title">제품 선택</div>
+
+      <div class="product-options">
+        <button class="product-btn" data-product="명함" onclick="selectProduct(this)">
+          <span class="icon">🪪</span>
+          <span class="name">명함</span>
+        </button>
+        <button class="product-btn" data-product="브로셔" onclick="selectProduct(this)">
+          <span class="icon">📄</span>
+          <span class="name">브로셔/전단</span>
+        </button>
+        <button class="product-btn" data-product="책제본" onclick="selectProduct(this)">
+          <span class="icon">📚</span>
+          <span class="name">책제본</span>
+        </button>
+        <button class="product-btn" data-product="회지" onclick="selectProduct(this)">
+          <span class="icon">📰</span>
+          <span class="name">회지/소책자</span>
+        </button>
+        <button class="product-btn" data-product="스티커" onclick="selectProduct(this)">
+          <span class="icon">🏷️</span>
+          <span class="name">스티커</span>
+        </button>
+        <button class="product-btn" data-product="기타" onclick="selectProduct(this)">
+          <span class="icon">✏️</span>
+          <span class="name">기타</span>
+        </button>
+      </div>
+
+      <!-- 명함 옵션 -->
+      <div class="dynamic-fields" id="opt-명함">
+        <div class="field">
+          <label>규격</label>
+          <div class="chip-group">
+            <button class="chip active" onclick="toggleChip(this, '명함-size')">표준 (90×54mm)</button>
+            <button class="chip" onclick="toggleChip(this, '명함-size')">정사각형 (90×90mm)</button>
+            <button class="chip" onclick="toggleChip(this, '명함-size')">유럽형 (85×55mm)</button>
+            <button class="chip" onclick="toggleChip(this, '명함-size')">직접 입력</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>단면 / 양면</label>
+          <div class="chip-group">
+            <button class="chip active" onclick="toggleChip(this, '명함-sides')">단면</button>
+            <button class="chip" onclick="toggleChip(this, '명함-sides')">양면</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>종이 종류</label>
+            <select id="명함-paper">
+              <option value="">선택</option>
+              <option>아트지 (350g)</option>
+              <option>스노우지 (350g)</option>
+              <option>두성종이</option>
+              <option>크라프트지</option>
+              <option>상담 후 결정</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>코팅</label>
+            <select id="명함-coating">
+              <option value="">선택</option>
+              <option>무코팅</option>
+              <option>무광코팅 (매트)</option>
+              <option>유광코팅 (글로시)</option>
+              <option>벨벳코팅</option>
+              <option>상담 후 결정</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 브로셔 옵션 -->
+      <div class="dynamic-fields" id="opt-브로셔">
+        <div class="field">
+          <label>규격</label>
+          <div class="chip-group">
+            <button class="chip active" onclick="toggleChip(this, '브로셔-size')">A4</button>
+            <button class="chip" onclick="toggleChip(this, '브로셔-size')">A5</button>
+            <button class="chip" onclick="toggleChip(this, '브로셔-size')">A3</button>
+            <button class="chip" onclick="toggleChip(this, '브로셔-size')">B5</button>
+            <button class="chip" onclick="toggleChip(this, '브로셔-size')">직접 입력</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>접지 방식</label>
+            <select id="브로셔-fold">
+              <option value="">선택</option>
+              <option>없음 (낱장)</option>
+              <option>2단 접지</option>
+              <option>3단 접지 (Z접지)</option>
+              <option>4단 접지</option>
+              <option>상담 후 결정</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>컬러</label>
+            <select id="브로셔-color">
+              <option value="">선택</option>
+              <option>양면 컬러</option>
+              <option>단면 컬러</option>
+              <option>흑백</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>종이 종류</label>
+            <select id="브로셔-paper">
+              <option value="">선택</option>
+              <option>아트지 (150g)</option>
+              <option>아트지 (200g)</option>
+              <option>스노우지 (150g)</option>
+              <option>상담 후 결정</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>코팅</label>
+            <select id="브로셔-coating">
+              <option value="">선택</option>
+              <option>무코팅</option>
+              <option>무광코팅</option>
+              <option>유광코팅</option>
+              <option>상담 후 결정</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 책제본 옵션 -->
+      <div class="dynamic-fields" id="opt-책제본">
+        <div class="field">
+          <label>규격</label>
+          <div class="chip-group">
+            <button class="chip active" onclick="toggleChip(this, '책제본-size')">A4</button>
+            <button class="chip" onclick="toggleChip(this, '책제본-size')">A5</button>
+            <button class="chip" onclick="toggleChip(this, '책제본-size')">B5</button>
+            <button class="chip" onclick="toggleChip(this, '책제본-size')">신국판</button>
+            <button class="chip" onclick="toggleChip(this, '책제본-size')">직접 입력</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>총 페이지 수</label>
+            <input type="number" id="책제본-pages" placeholder="예) 100" min="4" />
+          </div>
+          <div class="field">
+            <label>제본 방식</label>
+            <select id="책제본-binding">
+              <option value="">선택</option>
+              <option>무선제본 (소프트)</option>
+              <option>무선제본 (하드커버)</option>
+              <option>중철제본</option>
+              <option>링제본 (스프링)</option>
+              <option>양장제본</option>
+              <option>상담 후 결정</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>내지 컬러</label>
+            <select id="책제본-inner-color">
+              <option value="">선택</option>
+              <option>흑백</option>
+              <option>컬러</option>
+              <option>흑백+컬러 혼합</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>표지 코팅</label>
+            <select id="책제본-coating">
+              <option value="">선택</option>
+              <option>무광코팅</option>
+              <option>유광코팅</option>
+              <option>벨벳코팅</option>
+              <option>상담 후 결정</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 회지 옵션 -->
+      <div class="dynamic-fields" id="opt-회지">
+        <div class="field">
+          <label>규격</label>
+          <div class="chip-group">
+            <button class="chip active" onclick="toggleChip(this, '회지-size')">A4</button>
+            <button class="chip" onclick="toggleChip(this, '회지-size')">A5</button>
+            <button class="chip" onclick="toggleChip(this, '회지-size')">B5</button>
+            <button class="chip" onclick="toggleChip(this, '회지-size')">직접 입력</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>총 페이지 수</label>
+            <input type="number" id="회지-pages" placeholder="예) 40" min="4" />
+          </div>
+          <div class="field">
+            <label>제본 방식</label>
+            <select id="회지-binding">
+              <option value="">선택</option>
+              <option>중철제본</option>
+              <option>무선제본</option>
+              <option>링제본</option>
+              <option>상담 후 결정</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>컬러</label>
+          <div class="chip-group">
+            <button class="chip active" onclick="toggleChip(this, '회지-color')">표지 컬러 + 내지 흑백</button>
+            <button class="chip" onclick="toggleChip(this, '회지-color')">전체 컬러</button>
+            <button class="chip" onclick="toggleChip(this, '회지-color')">전체 흑백</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 스티커 옵션 -->
+      <div class="dynamic-fields" id="opt-스티커">
+        <div class="field">
+          <label>모양</label>
+          <div class="chip-group">
+            <button class="chip active" onclick="toggleChip(this, '스티커-shape')">원형</button>
+            <button class="chip" onclick="toggleChip(this, '스티커-shape')">사각형</button>
+            <button class="chip" onclick="toggleChip(this, '스티커-shape')">타원형</button>
+            <button class="chip" onclick="toggleChip(this, '스티커-shape')">자유형 (도무송)</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>사이즈</label>
+            <input type="text" id="스티커-size" placeholder="예) 50×50mm" />
+          </div>
+          <div class="field">
+            <label>재질</label>
+            <select id="스티커-material">
+              <option value="">선택</option>
+              <option>광택 (유광)</option>
+              <option>무광</option>
+              <option>투명</option>
+              <option>크라프트</option>
+              <option>상담 후 결정</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 기타 옵션 -->
+      <div class="dynamic-fields" id="opt-기타">
+        <div class="field">
+          <label>제품명 / 종류</label>
+          <input type="text" id="기타-product" placeholder="예) 현수막, 배너, 봉투 등" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 수량 및 납기 -->
+    <div class="card">
+      <div class="section-title">수량 및 납기</div>
+
+      <div class="row">
+        <div class="field">
+          <label>수량 <span class="req">*</span></label>
+          <input type="number" id="quantity" placeholder="예) 100" min="1" />
+        </div>
+        <div class="field">
+          <label>희망 납기일 <span class="req">*</span></label>
+          <input type="date" id="dueDate" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 파일 및 요청사항 -->
+    <div class="card">
+      <div class="section-title">파일 및 요청사항</div>
+
+      <div class="field">
+        <label>시안 파일 전달 방법</label>
+        <div class="chip-group">
+          <button class="chip active" onclick="toggleChip(this, 'file-method')">카카오톡</button>
+          <button class="chip" onclick="toggleChip(this, 'file-method')">이메일</button>
+          <button class="chip" onclick="toggleChip(this, 'file-method')">구글 드라이브</button>
+          <button class="chip" onclick="toggleChip(this, 'file-method')">아직 미완성</button>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:16px;">
+        <label>요청사항 <span class="opt">(선택)</span></label>
+        <textarea id="notes" placeholder="특별히 요청하실 사항이 있으면 자유롭게 적어주세요.&#10;예) 시안 검토 후 진행 원함, 샘플 먼저 확인하고 싶음 등"></textarea>
+      </div>
+
+      <div class="notice" style="margin-top:12px;">
+        📌 주문 접수 후 담당자가 확인하여 <strong>1~2시간 내</strong> 연락드립니다. 급한 건은 카카오톡으로 직접 문의 주세요.
+      </div>
+    </div>
+
+    <button class="submit-btn" id="submitBtn" onclick="submitOrder()">
+      주문서 제출하기
+    </button>
+  </div>
+
+  <!-- 완료 화면 -->
+  <div class="success-screen card" id="successScreen">
+    <div class="success-icon">✅</div>
+    <h2>주문 접수 완료!</h2>
+    <p>
+      주문서가 성공적으로 접수되었습니다.<br />
+      담당자가 확인 후 <strong>카카오톡 또는 전화</strong>로<br />
+      빠르게 연락드리겠습니다. 감사합니다 😊
+    </p>
+    <button class="new-order-btn" onclick="resetForm()">새 주문 작성하기</button>
+  </div>
+
+  <footer>
+    © 2025 인쇄소 · 문의는 카카오톡으로 연락주세요
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ──────────────────────────────────────────
+  //  설정: Cloudflare Worker URL을 여기에 입력
+  // ──────────────────────────────────────────
+  // 로컬 개발 시 dev-server.js, 배포 후엔 Cloudflare Worker URL로 자동 전환
+  const WORKER_URL = location.hostname === 'localhost'
+    ? 'http://localhost:3000/api/order'
+    : 'https://bitter-tooth-8eb3.muse2994.workers.dev';
+
+  // ──────────────────────────────────────────
+  //  상태 관리
+  // ──────────────────────────────────────────
+  let selectedProduct = '';
+  const chipSelections = {};
+
+  // 제품 선택
+  function selectProduct(btn) {
+    document.querySelectorAll('.product-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedProduct = btn.dataset.product;
+
+    document.querySelectorAll('.dynamic-fields').forEach(el => el.classList.remove('visible'));
+    const target = document.getElementById('opt-' + selectedProduct);
+    if (target) target.classList.add('visible');
+  }
+
+  // 칩 토글 (단일 선택)
+  function toggleChip(btn, group) {
+    const parent = btn.closest('.chip-group');
+    parent.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    chipSelections[group] = btn.textContent.trim();
+  }
+
+  // 칩 초기값 세팅
+  function initChips() {
+    document.querySelectorAll('.chip-group').forEach(group => {
+      const first = group.querySelector('.chip');
+      if (first) {
+        const groupName = group.closest('.field')?.querySelector('label')?.textContent.trim();
+      }
+    });
+  }
+
+  // 현재 선택된 칩 값 가져오기
+  function getChipValue(group) {
+    return chipSelections[group] || (() => {
+      const groupEl = document.querySelector(`[onclick*="'${group}'"].active`);
+      return groupEl ? groupEl.textContent.trim() : '';
+    })();
+  }
+
+  // ──────────────────────────────────────────
+  //  폼 데이터 수집
+  // ──────────────────────────────────────────
+  function collectFormData() {
+    const details = {};
+
+    if (selectedProduct === '명함') {
+      details.규격 = getActiveChip('명함-size');
+      details.단면양면 = getActiveChip('명함-sides');
+      details.종이 = document.getElementById('명함-paper')?.value;
+      details.코팅 = document.getElementById('명함-coating')?.value;
+    } else if (selectedProduct === '브로셔') {
+      details.규격 = getActiveChip('브로셔-size');
+      details.접지 = document.getElementById('브로셔-fold')?.value;
+      details.컬러 = document.getElementById('브로셔-color')?.value;
+      details.종이 = document.getElementById('브로셔-paper')?.value;
+      details.코팅 = document.getElementById('브로셔-coating')?.value;
+    } else if (selectedProduct === '책제본') {
+      details.규격 = getActiveChip('책제본-size');
+      details.페이지수 = document.getElementById('책제본-pages')?.value;
+      details.제본방식 = document.getElementById('책제본-binding')?.value;
+      details.내지컬러 = document.getElementById('책제본-inner-color')?.value;
+      details.표지코팅 = document.getElementById('책제본-coating')?.value;
+    } else if (selectedProduct === '회지') {
+      details.규격 = getActiveChip('회지-size');
+      details.페이지수 = document.getElementById('회지-pages')?.value;
+      details.제본방식 = document.getElementById('회지-binding')?.value;
+      details.컬러 = getActiveChip('회지-color');
+    } else if (selectedProduct === '스티커') {
+      details.모양 = getActiveChip('스티커-shape');
+      details.사이즈 = document.getElementById('스티커-size')?.value;
+      details.재질 = document.getElementById('스티커-material')?.value;
+    } else if (selectedProduct === '기타') {
+      details.제품명 = document.getElementById('기타-product')?.value;
+    }
+
+    const detailStr = Object.entries(details)
+      .filter(([, v]) => v)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join(' | ');
+
+    return {
+      name: document.getElementById('name').value.trim(),
+      phone: document.getElementById('phone').value.trim(),
+      email: document.getElementById('email').value.trim(),
+      product: selectedProduct,
+      quantity: document.getElementById('quantity').value,
+      dueDate: document.getElementById('dueDate').value,
+      fileMethod: getActiveChip('file-method'),
+      notes: document.getElementById('notes').value.trim(),
+      details: detailStr,
+    };
+  }
+
+  function getActiveChip(group) {
+    const el = document.querySelector(`[onclick*="'${group}'"].active`);
+    return el ? el.textContent.trim() : '';
+  }
+
+  // ──────────────────────────────────────────
+  //  유효성 검사
+  // ──────────────────────────────────────────
+  function validate(data) {
+    if (!data.name) return '성함을 입력해주세요.';
+    if (!data.phone) return '연락처를 입력해주세요.';
+    if (!selectedProduct) return '제품을 선택해주세요.';
+    if (!data.quantity || data.quantity < 1) return '수량을 입력해주세요.';
+    if (!data.dueDate) return '희망 납기일을 선택해주세요.';
+    return null;
+  }
+
+  // ──────────────────────────────────────────
+  //  주문 제출
+  // ──────────────────────────────────────────
+  async function submitOrder() {
+    const data = collectFormData();
+    const err = validate(data);
+    if (err) { showToast(err, 'error'); return; }
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = '제출 중...';
+
+    try {
+      const res = await fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+
+      if (!res.ok) throw new Error(await res.text());
+
+      document.getElementById('orderForm').style.display = 'none';
+      document.getElementById('successScreen').classList.add('visible');
+    } catch (e) {
+      console.error(e);
+      showToast('제출 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.', 'error');
+      btn.disabled = false;
+      btn.textContent = '주문서 제출하기';
+    }
+  }
+
+  function resetForm() {
+    document.getElementById('orderForm').style.display = '';
+    document.getElementById('successScreen').classList.remove('visible');
+    document.getElementById('name').value = '';
+    document.getElementById('phone').value = '';
+    document.getElementById('email').value = '';
+    document.getElementById('quantity').value = '';
+    document.getElementById('dueDate').value = '';
+    document.getElementById('notes').value = '';
+    document.querySelectorAll('.product-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.dynamic-fields').forEach(el => el.classList.remove('visible'));
+    selectedProduct = '';
+    document.getElementById('submitBtn').disabled = false;
+    document.getElementById('submitBtn').textContent = '주문서 제출하기';
+  }
+
+  // 토스트 메시지
+  function showToast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast' + (type ? ' ' + type : '') + ' show';
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // 날짜 최솟값 = 오늘
+  document.getElementById('dueDate').min = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
